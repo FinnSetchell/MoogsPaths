@@ -2,7 +2,10 @@
 
 ---
 
-## [1.2.1] - 2026-10-15
+## [1.2.1] - 2026-12-10
+
+### Added
+- Supports Minecraft 26.4 on Fabric and NeoForge
 
 ### Fixed
 - Fixed roads still being worked out while a server shuts down, which could log errors
