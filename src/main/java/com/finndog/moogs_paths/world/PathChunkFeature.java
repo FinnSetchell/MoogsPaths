@@ -30,9 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
-//? if >=26.3 {
-/*import net.minecraft.world.level.biome.BiomeResolver;
-*///?} else {
+//? if <26.3 {
 import net.minecraft.world.level.biome.Climate;
 //?}
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -310,13 +308,14 @@ public class PathChunkFeature extends Feature<NoneFeatureConfiguration> {
         if(Constants.ENABLE_DEBUG_TIMER) PathDataManager.addPathCounter(PathCounter.PATH_ACTUALLY_COMPUTED, 1);
         int originBlockX = originChunkX * 16 + 8;
         int originBlockZ = originChunkZ * 16 + 8;
-        int originSurfaceY = generator.getBaseHeight(originBlockX, originBlockZ, Heightmap.Types.WORLD_SURFACE_WG, serverLevel, randomState);
+        int originSurfaceY = generator.getFirstFreeHeight(originBlockX, originBlockZ, Heightmap.Types.WORLD_SURFACE_WG, serverLevel, randomState);
         BlockPos originPos = new BlockPos(originBlockX, originSurfaceY, originBlockZ);
         BiomeSource biomeSource = generator.getBiomeSource();
         int biomeQuartY = QuartPos.fromBlock(BIOME_FILTER_Y);
-        // 26.3 dropped RandomState#sampler; biomes come from a resolver built off the biome source.
+        // 26.3 dropped RandomState#sampler; biomes come from a resolver built off the biome source
+        // (a BiomeResolver, renamed NoiseBiomeResolver in 26.4).
         //? if >=26.3 {
-        /*BiomeResolver biomes = biomeSource.createUncachedResolver(randomState);
+        /*var biomes = biomeSource.createUncachedResolver(randomState);
         *///?} else {
         Climate.Sampler sampler = randomState.sampler();
         //?}
@@ -326,7 +325,7 @@ public class PathChunkFeature extends Feature<NoneFeatureConfiguration> {
         return PathFinder.findPath(originPos, pathType, walkRandom,
             (x, z) -> {
                 PathfindWorker.checkCancelled();
-                return generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, serverLevel, randomState);
+                return generator.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, serverLevel, randomState);
             },
             oldRoute ? null : (x, z) -> {
                 PathfindWorker.checkCancelled();
@@ -350,7 +349,7 @@ public class PathChunkFeature extends Feature<NoneFeatureConfiguration> {
      * cost of a lookup.)
      */
     public static int surfaceTerrain(ChunkGenerator generator, int x, int z, ServerLevel level, RandomState randomState) {
-        int ground = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
+        int ground = generator.getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
         int seaLevel = generator.getSeaLevel();
         return ground < seaLevel ? PathFinder.terrain(seaLevel, true) : PathFinder.terrain(ground, false);
     }

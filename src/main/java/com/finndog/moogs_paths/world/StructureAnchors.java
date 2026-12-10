@@ -30,13 +30,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 //? if >=26.3 {
-/*import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+/*import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 *///?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -323,7 +323,7 @@ public final class StructureAnchors {
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
         //? if >=26.3 {
-        /*BiomeResolver resolver = generator.getBiomeSource().createUncachedResolver(randomState);
+        /*var resolver = generator.getBiomeSource().createUncachedResolver(randomState);
         *///?} else {
         BiomeSource biomeSource = generator.getBiomeSource();
         Climate.Sampler sampler = randomState.sampler();
@@ -467,7 +467,7 @@ public final class StructureAnchors {
         ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
         Method method = tryGenerateMethod();
         StructureStart start = method != null ? startThroughGenerator(level, method, entry, chunk) : startDirectly(level, holder, chunk);
-        if(start == null || !start.isValid()) return Optional.empty();
+        if(start == null || start.getPieces().isEmpty()) return Optional.empty();
 
         ResourceLocation id = holder.unwrapKey().map(MoogsPathsDatapackRegistries::keyId).orElse(null);
         if(id == null) return Optional.empty();
@@ -491,15 +491,16 @@ public final class StructureAnchors {
     //////////////////////////////
     // Starting a structure through the chunk generator
 
-    // Vanilla starts every structure through ChunkGenerator's private tryGenerateStructure, and other
-    // mods hook it to turn one off: YUNG's Better Jungle Temples and Better Witch Huts cancel the
-    // vanilla temple and hut there. Predicting a structure through the same method, on a scratch
-    // chunk, sees every such cancel. The method is found by its parameter types, which no mapping
-    // renames, and handed its arguments by type too, since later versions added some.
+    // Vanilla starts every structure through a private tryGenerateStructure, and other mods hook it to
+    // turn one off: YUNG's Better Jungle Temples and Better Witch Huts cancel the vanilla temple and hut
+    // there. Predicting a structure through the same method, on a scratch chunk, sees every such cancel.
+    // The method is found by its parameter types, which no mapping renames, and handed its arguments by
+    // type too, since later versions added some. Up to 26.3 it is ChunkGenerator's and puts the start in
+    // the chunk; 26.4 moved it to StructureSet as a static method that returns the start.
     private static final Set<Class<?>> TRY_GENERATE_PARAMETERS = Set.of(
-        StructureSet.StructureSelectionEntry.class, StructureManager.class, RegistryAccess.class, RandomState.class,
-        StructureTemplateManager.class, long.class, ChunkAccess.class, ChunkPos.class, SectionPos.class, ResourceKey.class,
-        Climate.Sampler.class);
+        StructureSet.StructureSelectionEntry.class, Holder.class, ChunkGenerator.class, StructureManager.class,
+        RegistryAccess.class, HolderGetter.Provider.class, RandomState.class, StructureTemplateManager.class, long.class,
+        ChunkAccess.class, LevelHeightAccessor.class, ChunkPos.class, SectionPos.class, ResourceKey.class, Climate.Sampler.class);
     private static volatile Method tryGenerateMethod;
     private static volatile boolean tryGenerateLooked;
 
@@ -507,10 +508,17 @@ public final class StructureAnchors {
         if(tryGenerateLooked) return tryGenerateMethod;
         synchronized(StructureAnchors.class) {
             if(!tryGenerateLooked) {
+                //? if <26.4 {
                 for(Method m : ChunkGenerator.class.getDeclaredMethods()) {
                     Class<?>[] params = m.getParameterTypes();
                     if(m.getReturnType() != boolean.class || Modifier.isStatic(m.getModifiers()) || m.isSynthetic()) continue;
                     if(params.length == 0 || params[0] != StructureSet.StructureSelectionEntry.class) continue;
+                //?} else {
+                /*for(Method m : StructureSet.class.getDeclaredMethods()) {
+                    Class<?>[] params = m.getParameterTypes();
+                    if(m.getReturnType() != StructureStart.class || !Modifier.isStatic(m.getModifiers()) || m.isSynthetic()) continue;
+                    if(params.length == 0 || params[0] != Holder.class) continue;
+                *///?}
                     boolean known = true;
                     for(Class<?> param : params) known &= TRY_GENERATE_PARAMETERS.contains(param);
                     if(!known) continue;
@@ -522,7 +530,7 @@ public final class StructureAnchors {
                     }
                     break;
                 }
-                if(tryGenerateMethod == null) Constants.LOG.warn("Moog's Paths could not find ChunkGenerator's tryGenerateStructure; paths may start at structures another mod turned off");
+                if(tryGenerateMethod == null) Constants.LOG.warn("Moog's Paths could not find vanilla's tryGenerateStructure; paths may start at structures another mod turned off");
                 tryGenerateLooked = true;
             }
         }
@@ -535,7 +543,11 @@ public final class StructureAnchors {
         Object[] args = new Object[params.length];
         for(int i = 0; i < params.length; i++) args[i] = tryGenerateArgument(params[i], level, entry, scratch, chunk);
         try {
+            //? if <26.4 {
             method.invoke(level.getChunkSource().getGenerator(), args);
+            //?} else {
+            /*return (StructureStart) method.invoke(null, args);
+            *///?}
         } catch(InvocationTargetException ex) {
             // Rethrown as is, so a ConcurrentModificationException still gets its retry.
             if(ex.getCause() instanceof RuntimeException runtime) throw runtime;
@@ -545,17 +557,22 @@ public final class StructureAnchors {
             throw new IllegalStateException(ex);
         }
         // A cancelled or failed start leaves nothing in the chunk.
+        //? if <26.4 {
         return scratch.getStartForStructure(entry.structure().value());
+        //?}
     }
 
     private static Object tryGenerateArgument(Class<?> type, ServerLevel level, StructureSet.StructureSelectionEntry entry, ProtoChunk scratch, ChunkPos chunk) {
         if(type == StructureSet.StructureSelectionEntry.class) return entry;
+        if(type == Holder.class) return entry.structure();
+        if(type == ChunkGenerator.class) return level.getChunkSource().getGenerator();
         if(type == StructureManager.class) return level.structureManager();
-        if(type == RegistryAccess.class) return level.registryAccess();
+        if(type == RegistryAccess.class || type == HolderGetter.Provider.class) return level.registryAccess();
         if(type == RandomState.class) return level.getChunkSource().randomState();
         if(type == StructureTemplateManager.class) return templateManager(level);
         if(type == long.class) return level.getSeed();
-        if(type == ChunkAccess.class) return scratch;
+        // The scratch chunk is also the height accessor, so laying out pieces checks for a stop (scratchChunk).
+        if(type == ChunkAccess.class || type == LevelHeightAccessor.class) return scratch;
         if(type == ChunkPos.class) return chunk;
         if(type == SectionPos.class) return SectionPos.bottomOf(scratch);
         if(type == ResourceKey.class) return level.dimension();
@@ -592,9 +609,12 @@ public final class StructureAnchors {
         //?} elif <26.3 {
         /*return structure.generate(holder, level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(), randomState,
             templateManager(level), level.getSeed(), chunk, 0, level, structure.biomes()::contains);
-        *///?} else {
+        *///?} elif <26.4 {
         /*return structure.generate(holder, level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(),
             climateSampler(randomState), randomState, templateManager(level), level.getSeed(), chunk, 0, level, structure.biomes()::contains);
+        *///?} else {
+        /*return structure.generate(holder, level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(),
+            climateSampler(randomState), randomState, templateManager(level), level.getSeed(), chunk, level, structure.biomes()::contains);
         *///?}
     }
 
@@ -710,7 +730,7 @@ public final class StructureAnchors {
         // Each lookup first checks the job's server hasn't stopped: lookups are where a path's time goes.
         PathFinder.HeightSampler heights = (x, z) -> {
             PathfindWorker.checkCancelled();
-            return generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+            return generator.getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
         };
         boolean oldRoute = DeferredPathState.get(level).keepsOldRoute(pathSeed);
         PathFinder.TerrainSampler terrain = oldRoute ? null : (x, z) -> {
@@ -809,7 +829,7 @@ public final class StructureAnchors {
     private static PathFinder.BiomeAccept networkBiomes(BiomeSource biomeSource, RandomState randomState, PathNetworkType network, boolean crossable) {
         int quartY = QuartPos.fromBlock(BIOME_Y);
         //? if >=26.3 {
-        /*BiomeResolver resolver = biomeSource.createUncachedResolver(randomState);
+        /*var resolver = biomeSource.createUncachedResolver(randomState);
         return (x, z) -> {
             Holder<Biome> b = resolver.getNoiseBiome(QuartPos.fromBlock(x), quartY, QuartPos.fromBlock(z));
             return network.biomes().contains(b) && !b.is(PathChunkFeature.HAS_NO_PATHS) || crossable && b.is(PathChunkFeature.CROSSABLE);

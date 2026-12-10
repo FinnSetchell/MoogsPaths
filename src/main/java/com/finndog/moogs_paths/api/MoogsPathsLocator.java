@@ -216,8 +216,8 @@ public final class MoogsPathsLocator {
             RandomState randomState = level.getChunkSource().randomState();
             for(int i = 0, checks = 0; i < byDistance.size() && checks < LAND_CHECKS; i += LAND_CHECK_STRIDE, checks++) {
                 BlockPos wp = byDistance.get(i);
-                int floor = generator.getBaseHeight(wp.getX(), wp.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
-                int surface = generator.getBaseHeight(wp.getX(), wp.getZ(), Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+                int floor = generator.getFirstFreeHeight(wp.getX(), wp.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
+                int surface = generator.getFirstFreeHeight(wp.getX(), wp.getZ(), Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
                 if(floor >= surface) return wp;
             }
         }

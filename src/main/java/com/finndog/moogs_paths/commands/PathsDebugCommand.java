@@ -42,8 +42,10 @@ public final class PathsDebugCommand {
             literal("paths")
                 //? if <1.21.11 {
                 .requires(src -> src.hasPermission(2))
-                //?} else {
+                //?} elif <26.4 {
                 /*.requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+                *///?} else {
+                /*.requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 *///?}
                 .then(literal("debug")
                     .then(literal("region").executes(ctx -> debugRegion(ctx.getSource())))
@@ -56,11 +58,20 @@ public final class PathsDebugCommand {
                 .then(literal("locate")
                     .executes(ctx -> locatePath(ctx.getSource(), null))
                     .then(argument("network", ResourceLocationArgument.id())
+                        // From 26.4 a suggestion must be one of the game's kinds: this one asks the server.
+                        //? if <26.4 {
                         .suggests((ctx, builder) -> {
-                            MoogsPathsDatapackRegistries.networksById(ctx.getSource().registryAccess())
+                            MoogsPathsDatapackRegistries.networksById(ctx.getSource().getServer().registryAccess())
                                 .keySet().forEach(id -> builder.suggest(id.toString()));
                             return builder.buildFuture();
                         })
+                        //?} else {
+                        /*.suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, ctx, builder) -> {
+                            MoogsPathsDatapackRegistries.networksById(server.registryAccess())
+                                .keySet().forEach(id -> builder.suggest(id.toString()));
+                            return builder.buildFuture();
+                        }))
+                        *///?}
                         .executes(ctx -> locatePath(ctx.getSource(), ResourceLocationArgument.getId(ctx, "network")))
                     )
                 )
@@ -74,7 +85,7 @@ public final class PathsDebugCommand {
 
     // The search itself is MoogsPathsLocator's, so the command and other mods can't drift apart.
     private static int locatePath(CommandSourceStack src, ResourceLocation networkFilter) {
-        RegistryAccess access = src.registryAccess();
+        RegistryAccess access = src.getServer().registryAccess();
         if(MoogsPathsDatapackRegistries.networksById(access).isEmpty()) {
             src.sendFailure(Component.literal("[paths] No networks loaded"));
             return 0;
@@ -125,7 +136,7 @@ public final class PathsDebugCommand {
     //////////////////////////////
 
     private static int debugRegion(CommandSourceStack src) {
-        Set<Integer> regionSizes = new TreeSet<>(MoogsPathsDatapackRegistries.networksByRegionSize(src.registryAccess()).keySet());
+        Set<Integer> regionSizes = new TreeSet<>(MoogsPathsDatapackRegistries.networksByRegionSize(src.getServer().registryAccess()).keySet());
         if(regionSizes.isEmpty()) {
             src.sendSuccess(() -> Component.literal("[paths] No region networks loaded"), false);
             return 1;
@@ -142,7 +153,7 @@ public final class PathsDebugCommand {
     }
 
     private static int debugNetworks(CommandSourceStack src) {
-        Map<ResourceLocation, PathNetworkType> networks = MoogsPathsDatapackRegistries.networksById(src.registryAccess());
+        Map<ResourceLocation, PathNetworkType> networks = MoogsPathsDatapackRegistries.networksById(src.getServer().registryAccess());
         if(networks.isEmpty()) {
             src.sendSuccess(() -> Component.literal("[paths] No networks loaded"), false);
             return 1;
@@ -150,7 +161,7 @@ public final class PathsDebugCommand {
 
         src.sendSuccess(() -> Component.literal("[paths] Loaded networks (" + networks.size() + "):"), false);
         networks.forEach((id, n) -> {
-            String lengthStr = MoogsPathsDatapackRegistries.getPathType(src.registryAccess(), n.pathType())
+            String lengthStr = MoogsPathsDatapackRegistries.getPathType(src.getServer().registryAccess(), n.pathType())
                 .map(pt -> pt.minLength() + "-" + pt.maxLength())
                 .orElse("?");
             String originStr = n.origin()
@@ -169,7 +180,7 @@ public final class PathsDebugCommand {
     // For each structure-anchored network, the structure spots near the source and whether each one
     // produced its paths, so a datapack author can check a network finds the structure they expect.
     private static int debugAnchors(CommandSourceStack src) {
-        List<MoogsPathsDatapackRegistries.AnchoredNetwork> networks = MoogsPathsDatapackRegistries.anchoredNetworks(src.registryAccess());
+        List<MoogsPathsDatapackRegistries.AnchoredNetwork> networks = MoogsPathsDatapackRegistries.anchoredNetworks(src.getServer().registryAccess());
         if(networks.isEmpty()) {
             src.sendSuccess(() -> Component.literal("[paths] No structure-anchored networks loaded"), false);
             return 1;

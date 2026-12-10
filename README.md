@@ -12,8 +12,8 @@ A data-driven path and trail network for Minecraft. Biome-specific paths and roa
 
 This mod works on:
 
-*   **Fabric** - Minecraft 1.20, 1.20.1, 1.21-1.21.1, 1.21.11 and 26.1-26.3
-*   **NeoForge** - Minecraft 1.21-1.21.1, 1.21.11 and 26.1-26.3
+*   **Fabric** - Minecraft 1.20, 1.20.1, 1.21-1.21.1, 1.21.11 and 26.1-26.4
+*   **NeoForge** - Minecraft 1.21-1.21.1, 1.21.11 and 26.1-26.4
 *   **Forge** - Minecraft 1.20, 1.20.1 and 1.21-1.21.1
 
 It only needs to be installed on the server. Players can join without it.
