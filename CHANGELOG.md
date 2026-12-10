@@ -2,6 +2,13 @@
 
 ---
 
+## [1.2.2] - 2026-12-10
+
+### Added
+- Supports Minecraft 26.4 on Forge
+
+---
+
 ## [1.2.1] - 2026-12-10
 
 ### Added
