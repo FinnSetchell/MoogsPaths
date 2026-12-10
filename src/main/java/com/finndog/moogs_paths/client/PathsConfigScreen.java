@@ -1,3 +1,4 @@
+//? if cloth_config {
 package com.finndog.moogs_paths.client;
 
 import com.finndog.moogs_paths.Constants;
@@ -93,3 +94,4 @@ public final class PathsConfigScreen {
         return Component.translatableWithFallback(key, fallback.toString());
     }
 }
+//?}

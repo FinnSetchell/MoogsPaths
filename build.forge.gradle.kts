@@ -44,8 +44,12 @@ repositories {
 
 dependencies {
     implementation(minecraft.dependency("net.minecraftforge:forge:$mcBuild-${prop("deps.forge")}"))
-    // The optional config screen: compiled against, never bundled or required at runtime.
-    compileOnly("me.shedaniel.cloth:cloth-config-${prop("deps.cloth_config_loader")}:${prop("deps.cloth_config")}") { isTransitive = false }
+    // The optional config screen: compiled against, never bundled or required at runtime. A node
+    // without a Forge build of Cloth Config has no screen.
+    val clothConfig = prop("deps.cloth_config")
+    if (clothConfig.isNotEmpty()) {
+        compileOnly("me.shedaniel.cloth:cloth-config-${prop("deps.cloth_config_loader")}:$clothConfig") { isTransitive = false }
+    }
 }
 
 java {

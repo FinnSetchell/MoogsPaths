@@ -14,7 +14,7 @@ This mod works on:
 
 *   **Fabric** - Minecraft 1.20, 1.20.1, 1.21-1.21.1, 1.21.11 and 26.1-26.4
 *   **NeoForge** - Minecraft 1.21-1.21.1, 1.21.11 and 26.1-26.4
-*   **Forge** - Minecraft 1.20, 1.20.1 and 1.21-1.21.1
+*   **Forge** - Minecraft 1.20, 1.20.1, 1.21-1.21.1 and 26.4
 
 It only needs to be installed on the server. Players can join without it.
 
@@ -69,7 +69,7 @@ Each path is decorated with a combination of:
 *   **Water bridging** - paths can use alternate blocks over water (boardwalk planks, etc.)
 *   **NBT structure placement** - place structures at endpoints or at intervals along the path, with flatness checks and terrain adjustment
 *   **Fully data-driven** - every path type, network, structure set and decorator set is a JSON file that datapacks can override or extend
-*   **Rarity per path** - set how often each network lays paths, from 0 to 100%, in `config/moogs_paths.json` or with sliders in game (needs Cloth Config), without moving any path that stays
+*   **Rarity per path** - set how often each network lays paths, from 0 to 100%, in `config/moogs_paths.json` or with sliders in game (needs Cloth Config, so not on Forge 26.4), without moving any path that stays
 
 ![datapacks](https://pub-24a4e0e7ea8544a5b6f73c3a23512589.r2.dev/images/833ffe14834e4daea69c0fea20ce1f91.png)
 

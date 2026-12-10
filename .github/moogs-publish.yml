@@ -44,11 +44,12 @@ targets:
     loaders: [forge]
     buildCommand: ":{mc}-forge:build"
     jarDir: "versions/{mc}-forge/build/libs"
-    # Forge was never shipped past 1.21.1.
+    # No Forge builds between 1.21.1 and 26.4.
     builds:
       - { mc: "1.20", java: 25 }
       - { mc: "1.20.1", java: 25 }
       - { mc: "1.21.1", from: "1.21", java: 25 }
+      - { mc: "26.4", java: 25 }
   - branch: main
     tagLabel: neoforge
     loaders: [neoforge]

@@ -1,3 +1,4 @@
+//? if cloth_config {
 package com.finndog.moogs_paths.forge.client;
 
 import com.finndog.moogs_paths.client.ClothRequiredScreen;
@@ -22,3 +23,4 @@ public final class MoogsPathsForgeClient {
                     : new ClothRequiredScreen(parent)));
     }
 }
+//?}

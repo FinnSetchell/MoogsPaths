@@ -12,7 +12,8 @@
 # mod.resource_excludes drops shared resources a node must not ship (comma-separated patterns).
 # mod.neo_icon_key is the neoforge.mods.toml key for the mod icon; NeoForge 26.3 renamed it.
 # deps.cloth_config and deps.modmenu are only compiled against, for the optional config screen; the
-# versions match Moog's Structure Lib's for the same Minecraft.
+# versions match Moog's Structure Lib's for the same Minecraft. An empty deps.cloth_config leaves the
+# node without the screen (the `cloth_config` constant in stonecutter.gradle.kts).
 
 # Loom for the obfuscated versions, applied by dev.kikugie.loom-back-compat.
 loomx.loom_version = "1.17-SNAPSHOT"
@@ -248,3 +249,13 @@ deps.neoforge = "26.4.0.0-beta"
 # A beta sorts below its release, so the range names the first beta to take it in.
 deps.neoforge_range = "[26.4.0.0-beta, 26.5)"
 deps.cloth_config = "26.4.162"
+
+# Cloth Config has no Forge build past 1.21.4, so this node has no config screen.
+[forge."26.4"]
+mod.mc_build = "26.4"
+mod.mc_compat = "[26.4, 26.5)"
+deps.forge = "67.0.0"
+deps.forge_loader_range = "[67,)"
+deps.forge_range = "[67,)"
+deps.cloth_config = ""
+deps.cloth_config_loader = ""

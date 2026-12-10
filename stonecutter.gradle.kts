@@ -16,6 +16,8 @@ stonecutter parameters {
     // `//? if fabric {` and friends, for the few places loader code shares a file with common code.
     constants {
         match(loader, "fabric", "forge", "neoforge")
+        // `//? if cloth_config {` for the config screen, on the nodes that give a Cloth Config build.
+        put("cloth_config", !properties.getOrNull<String>("deps.cloth_config").isNullOrEmpty())
     }
 
     replacements {

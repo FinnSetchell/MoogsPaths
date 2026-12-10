@@ -14,7 +14,7 @@ compiles on its own toolchain (17 for 1.20-1.20.1, 21 for 1.21.x, 25 for 26.x).
 | 26.1-26.1.2 | `26.1.2` | yes | - | yes |
 | 26.2 | `26.2` | yes | - | yes |
 | 26.3 | `26.3` | yes | - | yes |
-| 26.4 | `26.4` | yes | - | yes |
+| 26.4 | `26.4` | yes | yes (no config screen: Cloth Config has no Forge build) | yes |
 
 ## Building
 
